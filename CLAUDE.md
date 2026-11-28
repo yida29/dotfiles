@@ -1,7 +1,7 @@
 # dotfiles
 
 Personal dotfiles for `yida29@github`. Fleet membership is defined by
-`config/sshs/hosts.json` (currently `stb`, `ep`, `home`, `home2`, `ubuntu`).
+`config/sshs/hosts.json`.
 `local` means the current machine, not an SSH alias. Hosts normally hold
 their own clone at `~/work/dotfiles/`; the installer also accepts
 `DOTFILES_DIR`. Updates are shared through Git.
@@ -81,7 +81,7 @@ ambiguous; never guess or SSH back into the current host.
   signal only those PIDs; force-killing needs explicit approval. Verify
   it is stopped first. Do not disrupt active sessions automatically.
 
-- **Editing `.hammerspoon/init.lua`** — there is now a pathwatcher on
+- **Editing `.hammerspoon/init.lua`** — there is a pathwatcher on
   the resolved target of `hs.configdir` (normally `~/.hammerspoon/`,
   resolved with `hs.fs.pathToAbsolute`) that auto-reloads on `.lua`
   changes (including nonstandard checkout locations), BUT
@@ -191,8 +191,8 @@ checks by reloading Hammerspoon / restarting Vim.
 - Reference unfamiliar plumbing (e.g. `pathwatcher`, `denops`) with a
   one-line gloss when it shows up in the message — past-self forgets
   this stuff fast.
-- Co-Author trailer for Claude:
-  `Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>`
+- Co-Author trailer for Claude, naming the model that made the change:
+  `Co-Authored-By: Claude <model name> <noreply@anthropic.com>`
 
 ## Skills
 

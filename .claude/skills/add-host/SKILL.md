@@ -5,9 +5,8 @@ description: Onboard a new machine into the dotfiles fleet. Use when the user me
 
 # add-host
 
-Use the canonical `install.sh` for a fresh host; there is no separate
-AstroNvim clone or hand-maintained bootstrap recipe. Existing hosts use
-the targeted update procedure in `../deploy/SKILL.md`.
+Use the canonical `install.sh` for a fresh host. Existing hosts use the
+targeted update procedure in `../deploy/SKILL.md`.
 
 ## Prerequisites and safety
 
@@ -32,7 +31,7 @@ the targeted update procedure in `../deploy/SKILL.md`.
 ## 1. Register the host
 
 `config/sshs/hosts.json` is the source of truth. Choose a unique SSH alias
-(currently `stb`, `ep`, `home`, `home2`, `ubuntu`; never `local`) and add:
+(not already in the registry; never `local`) and add:
 
 - `tailscale_name`: the machine's Tailscale name.
 - `local_hostname`: the actual short hostname when it differs from the
@@ -83,9 +82,7 @@ The installer:
   `backup_config(target)` / `link_config(source, target)` preserve
   nonmatching files, directories and symlinks at
   `<target>.backup.XXXXXX/original`; matching symlinks are no-ops.
-  No untracked LazyVim template or manual
-  clipboard/neovide require lines are needed; tracked `lazy.lua` disables
-  `netrwPlugin`.
+  Tracked `lazy.lua` disables `netrwPlugin`.
 - Links `.vimrc` and the compatibility entry
   `~/.config/vim-ime/vimrc` used by the existing iTerm2 command. IME Enter
   commit, autosave and hira startup affect only `~/Documents/ime-scratch`,
@@ -93,9 +90,8 @@ The installer:
 - Preserves an existing real `~/.hammerspoon` directory in a backup before
   linking it on macOS. Its watcher resolves `hs.configdir` using
   `hs.fs.pathToAbsolute`.
-- Links `fish/functions/neovide.fish`; there are no installer links to
-  nonexistent `.ctags`, `.ctags.d` or `fish_prompt.fish` sources. Installs
-  `jq` before starting docserver.
+- Links `fish/functions/neovide.fish` and installs `jq` before starting
+  docserver.
 - Seeds per-host Claude settings from `.claude/settings.json.example`,
   not a shared symlink. SKK learning remains per-host (`~/.skkeleton`);
   `.skk/userJisyo` is ignored and must not be linked as shared learning.
