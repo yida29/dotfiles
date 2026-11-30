@@ -139,6 +139,20 @@ install_jq() {
   return 1
 }
 
+install_c_compiler() {
+  # nvim-treesitter compiles each language parser from C, so a `cc` must
+  # be on PATH. macOS gets one from the Xcode Command Line Tools.
+  command -v cc >/dev/null && return 0
+  echo "Installing C compiler..."
+  if install_via_apt build-essential; then return; fi
+  if [[ "$OS" == macos ]]; then
+    xcode-select --install
+    return
+  fi
+  echo "Error: could not install a C compiler" >&2
+  return 1
+}
+
 install_ripgrep() {
   command -v rg >/dev/null && return 0
   echo "Installing ripgrep..."
@@ -392,6 +406,7 @@ install_fzf
 install_delta
 install_deno
 install_ripgrep
+install_c_compiler
 install_agy
 
 # -----------------------------------------------------------------------------
