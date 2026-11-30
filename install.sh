@@ -387,6 +387,9 @@ for cfg in "$DOTFILES_DIR"/.config/nvim/lua/config/*.lua; do
     link_config "$cfg" "$HOME/.config/nvim/lua/config/$(basename "$cfg")"
   fi
 done
+# LazyVim Extras (lang.*, formatting.*, ...). LazyVim rewrites this file when
+# Extras are toggled with :LazyExtras, so the symlink keeps the change in git.
+link_config "$DOTFILES_DIR/.config/nvim/lazyvim.json" "$HOME/.config/nvim/lazyvim.json"
 
 # -----------------------------------------------------------------------------
 # fish + tmux plugin managers
