@@ -49,7 +49,9 @@ iterm2/              iTerm2 preferences plist. iTerm2 reads/writes here
 lazygit/             Lazygit config.
 tmux/                tmux.conf. truecolor is enabled.
 windows/             Windows-side helper scripts (SSH server setup,
-                     WSL portproxy update).
+                     WSL portproxy update) and the Win+J vim-ime hand-off
+                     (vim-ime.ahk, AutoHotkey v2; setup-vim-ime.ps1 copies
+                     it to %LOCALAPPDATA%\vim-ime, so re-run after edits).
 install.sh           Run on a fresh host to symlink everything into
                      place + clone needed plugins.
 ```
@@ -59,7 +61,7 @@ install.sh           Run on a fresh host to symlink everything into
 | Feature                 | macOS (`stb`, `home`, `ep`) | Linux (`home2`, `ubuntu`) |
 |-------------------------|----------------------------|--------------------------|
 | Neovim (LazyVim)         | ✅                         | ✅                       |
-| vim-ime GUI hand-off     | ✅                         | ❌                       |
+| vim-ime GUI hand-off     | ✅ (Hammerspoon)           | WSL only (AutoHotkey)    |
 | Hammerspoon / iTerm2     | ✅                         | ❌                       |
 | Windows Terminal         | —                          | ✅ (WSL only)            |
 

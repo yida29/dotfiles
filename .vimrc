@@ -23,7 +23,9 @@ filetype plugin indent on
 " and exports it down). Without these escape sequences and termguicolors,
 " all the kanagawa hex colors silently round to the nearest 256-color
 " approximation and our highlights look washed out / identical.
-if $COLORTERM ==# 'truecolor' || $COLORTERM ==# '24bit'
+" Windows Terminal doesn't set COLORTERM when it launches the pad directly
+" (no login shell in between), but always exports WT_SESSION.
+if $COLORTERM ==# 'truecolor' || $COLORTERM ==# '24bit' || exists('$WT_SESSION')
   let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
   let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
   set termguicolors
@@ -33,6 +35,11 @@ let s:scratch_file = expand('~/Documents/ime-scratch')
 let s:skk_dict     = expand('~/.skk/SKK-JISYO.L')
 let s:commit_url   = 'hammerspoon://nvim-ime-commit'
 let s:commit_reg   = has('clipboard') ? '+' : '"'
+" On WSL there is no Hammerspoon to call; the committed text is left in this
+" file for windows/vim-ime.ahk (AutoHotkey), which pastes it on the Windows
+" side.
+let s:handoff_file = expand('~/.cache/vim-ime/commit')
+let s:is_wsl       = exists('$WSL_DISTRO_NAME')
 let s:skkeleton_ready = 0
 
 " iTerm2's hotkey window may launch Vim via `bash -c`, which bypasses .zshrc
@@ -295,6 +302,14 @@ endfunction
 imap <C-j> <Plug>(skkeleton-enable)
 cmap <C-j> <Plug>(skkeleton-enable)
 
+" The pad is Japanese-first: re-entering insert mode in the scratch buffer
+" lands in hiragana again. Esc disables skkeleton and `i` alone used to
+" leave it off, which trapped English input with no obvious way back.
+augroup vim_ime_skk_insert_enter
+  autocmd!
+  autocmd InsertEnter * call s:enter_hira()
+augroup END
+
 " -----------------------------------------------------------------------------
 " Helpers.
 " -----------------------------------------------------------------------------
@@ -347,13 +362,30 @@ function! s:enter_hira() abort
   call skkeleton#handle('enable', {})
 endfunction
 
-function! s:commit_and_quit() abort
+function! s:commit() abort
   silent write
-  call system('open -g ' . shellescape(s:commit_url))
-  if v:shell_error
-    throw 'vim-ime: failed to hand off to Hammerspoon'
+  if s:is_wsl
+    call vim_ime#write_handoff(s:handoff_file, getreg(s:commit_reg))
+    " Resident on WSL: the AutoHotkey watcher pastes the text and tucks
+    " the window away, so stay alive and leave a fresh line ready at the
+    " bottom. Quitting here would force a cold start on the next open.
+    call s:prepare_next_line()
+    return
+  else
+    call system('open -g ' . shellescape(s:commit_url))
+    if v:shell_error
+      throw 'vim-ime: failed to hand off to Hammerspoon'
+    endif
   endif
   qa
+endfunction
+
+function! s:prepare_next_line() abort
+  call s:ensure_trailing_blank_line()
+  silent write
+  normal! G$
+  startinsert!
+  call s:enter_hira()
 endfunction
 
 function! s:autosave() abort
@@ -378,7 +410,9 @@ augroup END
 
 " -----------------------------------------------------------------------------
 " Commit (normal/visual <CR>): yank current line / selection without trailing
-" newline, hand off to Hammerspoon, then quit so the next Cmd+J starts fresh.
+" newline, hand off to Hammerspoon (macOS) or the AutoHotkey script (WSL).
+" On macOS it then quits so the next Cmd+J starts fresh; on WSL it stays
+" resident so the next Win+J / Muhenkan+J reopens instantly.
 "
 " Only enabled when editing the scratch file, otherwise <CR> behaves
 " normally (so it doesn't break git commit messages, etc.).
@@ -388,7 +422,7 @@ function! s:commit_line() abort
     throw 'vim-ime: only the scratch buffer can be sent'
   endif
   call setreg(s:commit_reg, getline('.'))
-  call s:commit_and_quit()
+  call s:commit()
 endfunction
 
 function! s:commit_selection() abort
@@ -397,7 +431,7 @@ function! s:commit_selection() abort
   endif
   execute 'silent normal! gv"' . s:commit_reg . 'y'
   call setreg(s:commit_reg, substitute(getreg(s:commit_reg), '\n$', '', ''))
-  call s:commit_and_quit()
+  call s:commit()
 endfunction
 
 " -----------------------------------------------------------------------------

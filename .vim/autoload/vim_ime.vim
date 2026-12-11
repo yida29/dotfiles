@@ -83,3 +83,16 @@ function! vim_ime#needs_trailing_blank(lines) abort
   endif
   return a:lines[-1] !=# ''
 endfunction
+
+" Leave committed text where the Windows-side watcher (windows/vim-ime.ahk)
+" picks it up. The watcher pastes as soon as the file exists, so it must
+" never see a half-written one: write next to it, then rename into place.
+" Written without a trailing newline so a single line pastes as-is.
+function! vim_ime#write_handoff(path, text) abort
+  call mkdir(fnamemodify(a:path, ':h'), 'p')
+  let l:tmp = a:path . '.tmp'
+  if writefile(split(a:text, "\n", 1), l:tmp, 'b') != 0
+        \ || rename(l:tmp, a:path) != 0
+    throw 'vim-ime: failed to write hand-off file ' . a:path
+  endif
+endfunction

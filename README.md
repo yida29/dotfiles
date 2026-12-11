@@ -84,8 +84,20 @@ winget install -e --id DEVCOM.JetBrainsMonoNerdFont
 Windows Terminal opens the `Ubuntu` WSL distro by default, where tmux
 starts fish.
 
-The vim-ime SKK pad has no Windows hand-off; the GUI hand-off is macOS
-(Hammerspoon + iTerm2) only.
+`Win+J` opens the vim-ime SKK pad in its own Windows Terminal window, the
+counterpart of the macOS `Cmd+J` hotkey window. Enter writes the line to
+`~/.cache/vim-ime/commit` inside WSL; `windows/vim-ime.ahk` (AutoHotkey v2)
+picks it up, refocuses the window you came from and pastes with Ctrl+V.
+Set it up once from a normal (non-Administrator) PowerShell, and re-run it
+after editing the `.ahk`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\<user>\work\dotfiles\windows\setup-vim-ime.ps1
+```
+
+It installs AutoHotkey if missing, copies the script to
+`%LOCALAPPDATA%\vim-ime\` and adds a Startup shortcut. Pasting into an
+elevated (Administrator) window is not possible from the unelevated script.
 
 `sshs` opens one tmux window per host; windows are colored from
 `hosts.json`. Reaching the hosts needs Tailscale on Windows and

@@ -120,3 +120,30 @@ function! s:suite.needs_trailing_blank_last_line_filled() abort
   call s:assert.true(vim_ime#needs_trailing_blank(['hello']))
   call s:assert.true(vim_ime#needs_trailing_blank(['', 'hello']))
 endfunction
+
+" -----------------------------------------------------------------------------
+" write_handoff
+" -----------------------------------------------------------------------------
+function! s:suite.write_handoff_creates_dir_and_omits_trailing_newline() abort
+  let l:dir = tempname()
+  let l:path = l:dir . '/nested/commit'
+  try
+    call vim_ime#write_handoff(l:path, '日本語 text')
+    call s:assert.equals(readblob(l:path), str2blob(['日本語 text']))
+    call s:assert.false(filereadable(l:path . '.tmp'))
+  finally
+    call delete(l:dir, 'rf')
+  endtry
+endfunction
+
+function! s:suite.write_handoff_keeps_inner_newlines_and_overwrites() abort
+  let l:dir = tempname()
+  let l:path = l:dir . '/commit'
+  try
+    call vim_ime#write_handoff(l:path, 'old')
+    call vim_ime#write_handoff(l:path, "一行目\n二行目")
+    call s:assert.equals(readfile(l:path, 'b'), ['一行目', '二行目'])
+  finally
+    call delete(l:dir, 'rf')
+  endtry
+endfunction

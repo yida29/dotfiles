@@ -4,7 +4,9 @@ let s:repo = fnamemodify(resolve(globpath(&runtimepath,
       \ 'autoload/vim_ime.vim', 0, 1)[0]), ':h:h:h')
 
 " Run the real vimrc in a child Vim with an isolated HOME and no plugins.
-function! s:run(commands) abort
+" Optional second argument: {'env': 'NAME=value ...'} for the child.
+function! s:run(commands, ...) abort
+  let l:opts = a:0 ? a:1 : {}
   let l:home = resolve(tempname())
   call mkdir(l:home . '/.vim/autoload', 'p')
   call writefile([
@@ -29,6 +31,7 @@ function! s:run(commands) abort
         \ ], l:script)
   try
     let l:output = system('HOME=' . shellescape(l:home) . ' '
+          \ . get(l:opts, 'env', '') . ' '
           \ . shellescape(v:progpath) . ' -Nu NONE -n -i NONE -es -V1 -S '
           \ . shellescape(l:script))
     let l:status = v:shell_error
@@ -95,4 +98,19 @@ function! s:suite.startup_handles_denops_ready_before_scratch() abort
         \ 'call assert_true(g:hira_calls > 0)',
         \ 'call assert_equal(1, maparg("<CR>", "n", 0, 1).buffer)',
         \ ])
+endfunction
+
+" On WSL the pad stays resident after a commit: the line is handed to the
+" Windows side and a fresh blank line is ready at the bottom.
+function! s:suite.wsl_commit_hands_off_line_and_stays_open() abort
+  call s:run([
+        \ 'call mkdir($HOME . "/Documents", "p")',
+        \ 'edit ~/Documents/ime-scratch',
+        \ 'call setline(1, ["first", "送る行"])',
+        \ 'normal! G',
+        \ 'execute "normal \<CR>"',
+        \ 'call assert_equal(["送る行"], readfile($HOME . "/.cache/vim-ime/commit", "b"))',
+        \ 'call assert_equal(["first", "送る行", ""], getline(1, "$"))',
+        \ 'call assert_equal(3, line("."))',
+        \ ], {'env': 'WSL_DISTRO_NAME=test'})
 endfunction
