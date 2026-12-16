@@ -47,6 +47,7 @@ function! s:suite.ordinary_files_keep_enter_and_explicit_save() abort
         \ 'edit ~/normal.txt',
         \ 'call assert_equal("", maparg("<CR>", "n"))',
         \ 'call assert_equal("", maparg("<CR>", "x"))',
+        \ 'call assert_notequal("vim-ime-pad", &titlestring)',
         \ 'call setline(1, "after")',
         \ 'doautocmd InsertLeave',
         \ 'doautocmd TextChanged',
@@ -62,6 +63,8 @@ function! s:suite.scratch_has_local_mappings_and_autosave() abort
   call s:run([
         \ 'call mkdir($HOME . "/Documents", "p")',
         \ 'edit ~/Documents/ime-scratch',
+        \ 'call assert_equal("vim-ime-pad", &titlestring)',
+        \ 'call assert_true(&title)',
         \ 'call assert_equal(1, maparg("<CR>", "n", 0, 1).buffer)',
         \ 'call assert_equal(1, maparg("<CR>", "x", 0, 1).buffer)',
         \ 'call setline(1, "scratch text")',

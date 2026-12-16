@@ -38,23 +38,27 @@ Things that broke once and we'd rather not rediscover.
 
 ## iTerm2 hotkey window title
 
-- **`looksLikeImeWindow` must cover *every* transient title.** The
-  hotkey window cycles through `zsh` / `bash` / `fish` while the shell
-  is starting, `vim` / `nvim` once the editor takes over, `ime-scratch`
-  once the scratch buffer loads, `open` while the URL handler runs, `""`
-  during transitions — and crucially **whitespace-only strings like
-  `" "` between sessions**. Missing any of those lets the hotkey window
-  itself slip into `previousWindow` and we end up pasting back into the
-  IME pad. The lib treats anything matching `/^%s*$/` as IME.
+- **Do not classify generic shell/editor titles as the IME.** Ordinary
+  terminal windows also have titles like `fish`, `nvim`, or an empty
+  string. The scratch Vim sets `vim-ime-pad` explicitly; only that
+  marker, the legacy `ime-scratch` title, the `Japanese Input` profile
+  name, or an already identified window ID identify the pad. The cached
+  ID keeps it recognizable during title transitions.
 
 ## Window-focus tracking
 
-- **`hs.application.watcher` only fires on app-level activation.**
-  Switching between two windows of the same app (Slack ↔ iTerm2 main vs.
-  Slack ↔ iTerm2 hotkey) doesn't trigger `activated`. The poller
-  (`hs.timer.doEvery(POLL_INTERVAL, refreshTracking)`) is what keeps
-  `previousWindow` honest in those cases. Don't rely on the watcher
-  alone.
+- **Capture the target before the hotkey changes focus.** A non-consuming
+  Cmd+J event tap records the focused window. This snapshot takes priority
+  over delayed app/window events and the polling fallback. Pressing Cmd+J
+  inside the pad must not replace its original target.
+- **Use window-focus events as well as app activation.** Switching
+  between two windows of the same app does not activate a new app.
+  `hs.window.filter.windowFocused` tracks those switches immediately;
+  the poller is only a fallback.
+- **Check the focused window again before sending Cmd+V.** A failed
+  focus change must cancel the paste with a notification, not send text
+  to whichever app happens to be frontmost. An unusable hotkey snapshot
+  must not fall back to an older app such as Slack.
 
 ## Reloading
 

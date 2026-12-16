@@ -319,6 +319,8 @@ endfunction
 
 function! s:configure_scratch() abort
   if s:is_scratch()
+    let &titlestring = 'vim-ime-pad'
+    set title
     nnoremap <silent> <buffer> <CR> :call <SID>commit_line()<CR>
     xnoremap <silent> <buffer> <CR> :<C-u>call <SID>commit_selection()<CR>
     let b:vim_ime_scratch = 1

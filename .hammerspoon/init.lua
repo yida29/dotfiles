@@ -23,6 +23,7 @@ local ITERM_BUNDLE  = "com.googlecode.iterm2"
 local POLL_INTERVAL = 0.5
 local PASTE_DELAY   = 0.15
 local COMMIT_URL    = "nvim-ime-commit"
+local log = hs.logger.new("vim-ime", "warning")
 
 -- Apps whose windows should never be treated as a paste target. They are
 -- typically opened only momentarily for inspection (Hammerspoon Console
@@ -32,59 +33,45 @@ local EXCLUDED_APPS = {
 }
 
 -- The pure helper logic lives in lib/ime.lua so it can be unit-tested
--- without Hammerspoon (see test/ime_test.lua, run with `busted` from
--- ~/dotfiles/.hammerspoon/).
+-- without Hammerspoon (run `busted test/` from this directory).
 local ime = require("lib.ime")
 
 -- -----------------------------------------------------------------------------
--- Window tracking. Two pieces of state:
+-- Window tracking:
 --   previousWindow      : most recent focused window across all apps that
 --                         we'd consider a valid paste target.
 --   previousITermWindow : most recent normal (non-IME) iTerm2 window. Used
---                         as a fallback when previousWindow no longer
---                         exists or got rejected.
+--                         as a fallback when no hotkey snapshot exists.
+-- capturedWindow          : focused window immediately before Cmd+J.
 -- -----------------------------------------------------------------------------
 local previousWindow      = nil
 local previousITermWindow = nil
 local hotkeyWindowId      = nil
+local captured            = false
+local capturedWindow      = nil
 
 local function looksLikeImeWindow(win)
   return ime.looksLikeImeWindow(win, hotkeyWindowId)
 end
 
-local function refreshTracking()
-  -- Maintain previousITermWindow: walk iTerm2's visible windows and pick
-  -- the first non-IME one. While we're here, learn the hotkey window's id
-  -- whenever we happen to see it focused so we can short-circuit the
-  -- title-based check on subsequent passes.
-  local iterm = hs.application.get(ITERM_BUNDLE)
-  if iterm then
-    local focusedInIterm = iterm:focusedWindow()
-    if focusedInIterm and looksLikeImeWindow(focusedInIterm) then
-      hotkeyWindowId = focusedInIterm:id()
-    end
-    for _, win in ipairs(iterm:allWindows()) do
-      if win:isVisible() and not looksLikeImeWindow(win) then
-        previousITermWindow = win
-        break
-      end
-    end
-  end
-
-  -- Maintain previousWindow: the focused window of any non-excluded,
-  -- non-IME app. We DO accept regular iTerm2 windows so committing from
-  -- the hotkey window after working in tmux returns us to that tmux
-  -- window, not whatever non-iTerm2 app we'd seen earlier.
-  local focused = hs.window.focusedWindow()
+local function rememberWindow(focused)
   if not focused then return end
   local app = focused:application()
   if not app then return end
   local appName = app:name() or ""
   if EXCLUDED_APPS[appName] then return end
   if app:bundleID() == ITERM_BUNDLE and looksLikeImeWindow(focused) then
+    hotkeyWindowId = focused:id()
     return
   end
   previousWindow = focused
+  if app:bundleID() == ITERM_BUNDLE then
+    previousITermWindow = focused
+  end
+end
+
+local function refreshTracking()
+  rememberWindow(hs.window.focusedWindow())
 end
 
 -- The watchers must outlive this file's load. Hammerspoon's lua may GC
@@ -99,10 +86,32 @@ _G.imeAppWatcher = hs.application.watcher.new(function(_, eventType, _)
 end)
 _G.imeAppWatcher:start()
 
--- App-activation events don't fire when switching between two windows of
--- the same app (e.g. Slack -> iTerm2 main vs Slack -> iTerm2 hotkey), so
--- back the watcher up with periodic polling.
+_G.imeWindowWatcher = hs.window.filter.new()
+_G.imeWindowWatcher:subscribe(hs.window.filter.windowFocused, rememberWindow)
+
+-- Polling remains a fallback, not the source of the hotkey's paste target.
 _G.imeWindowPoller = hs.timer.doEvery(POLL_INTERVAL, refreshTracking)
+refreshTracking()
+
+_G.imeHotkeyWatcher = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
+  if event:getKeyCode() == hs.keycodes.map.j
+    and event:getFlags():containExactly({ "cmd" }) then
+    if _G.imePasteTimer then
+      _G.imePasteTimer:stop()
+      _G.imePasteTimer = nil
+    end
+    local focused = hs.window.focusedWindow()
+    local app = focused and focused:application()
+    -- Cmd+J inside the pad hides it; do not replace its original target.
+    if not (app and app:bundleID() == ITERM_BUNDLE and looksLikeImeWindow(focused)) then
+      captured = true
+      capturedWindow = focused
+      rememberWindow(focused)
+    end
+  end
+  return false -- iTerm2 still handles the shortcut.
+end)
+_G.imeHotkeyWatcher:start()
 
 -- -----------------------------------------------------------------------------
 -- URL handler: hammerspoon://<COMMIT_URL>
@@ -113,22 +122,42 @@ local function chooseTarget()
     previousITermWindow = previousITermWindow,
     hotkeyWindowId      = hotkeyWindowId,
     itermBundle         = ITERM_BUNDLE,
+    excludedApps        = EXCLUDED_APPS,
+    captured            = captured,
+    capturedWindow      = capturedWindow,
   })
 end
 
+local function refusePaste(reason)
+  log.w(reason)
+  hs.alert.show("IME: paste cancelled; text is still on the clipboard")
+end
+
 hs.urlevent.bind(COMMIT_URL, function()
+  if _G.imePasteTimer then _G.imePasteTimer:stop() end
   local target = chooseTarget()
+  captured = false
+  capturedWindow = nil
+  if not target then
+    refusePaste("No usable paste target")
+    return
+  end
 
   -- Focus first, then paste. Vim-ime is concurrently quitting and the
   -- iTerm2 profile closes the window on session end, so the hotkey
   -- window fades out by itself; if we focus the target before that
   -- fade completes the user mostly doesn't see any iTerm2 flash.
-  if target then target:focus() end
+  target:focus()
 
   -- Small delay so macOS finishes settling the focus change before the
   -- synthetic Cmd+V; without it the keystroke can be delivered to the
   -- still-vanishing hotkey window.
-  hs.timer.doAfter(PASTE_DELAY, function()
+  _G.imePasteTimer = hs.timer.doAfter(PASTE_DELAY, function()
+    _G.imePasteTimer = nil
+    if not ime.sameWindow(target, hs.window.focusedWindow()) then
+      refusePaste("Focus did not settle on the intended target")
+      return
+    end
     hs.eventtap.keyStroke({ "cmd" }, "v", 0)
   end)
 end)
