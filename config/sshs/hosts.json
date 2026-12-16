@@ -22,10 +22,10 @@
       "color": "255 255 255",
       "forward_port": 19294
     },
-    "ubuntu": {
-      "tailscale_name": "yida-ms-7e80",
-      "color": "155 89 182",
-      "forward_port": 19295
+    "ttg": {
+      "tailscale_name": "gm0hq5mt-yuto-ida",
+      "color": "230 126 34",
+      "forward_port": 19296
     }
   }
 }
