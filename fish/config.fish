@@ -2,7 +2,6 @@
 # Environment Variables
 # =============================================================================
 
-set -gx VOLTA_HOME "$HOME/.volta"
 
 # aqua (グローバルCLIツール管理) — 全ツールがこのグローバル設定を参照する
 set -gx AQUA_GLOBAL_CONFIG "$HOME/.config/aquaproj-aqua/aqua.yaml"
@@ -17,7 +16,6 @@ set -gx DISABLE_AUTOUPDATER 1
 set -gx PATH \
     $HOME/.local/bin \
     $HOME/.claude/local \
-    "$VOLTA_HOME/bin" \
     /opt/homebrew/bin \
     $HOME/.lmstudio/bin \
     $PATH \
@@ -179,3 +177,5 @@ end
 # Added by LM Studio CLI (lms)
 set -gx PATH $PATH /Users/yida/.lmstudio/bin
 # End of LM Studio CLI section
+set -gx VOLTA_HOME "$HOME/.volta"
+set -gx PATH "$VOLTA_HOME/bin" $PATH
