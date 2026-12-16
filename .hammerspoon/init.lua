@@ -3,9 +3,9 @@
 --
 -- Pairs with ~/.vimrc (used as a SKK Japanese-input pad). The pad runs in
 -- iTerm2's hotkey window; on commit it yanks the line into the system
--- clipboard, opens hammerspoon://nvim-ime-commit, and quits. The iTerm2
--- profile closes the window on session end, so all this URL handler has to
--- do is refocus the window the user came from and replay Cmd+V there.
+-- clipboard and opens hammerspoon://nvim-ime-commit. Vim stays resident;
+-- the iTerm2 hotkey window auto-hides when this handler refocuses the
+-- window the user came from and replays Cmd+V there.
 --
 -- (The URL is still named nvim-ime-commit for compatibility; the pad
 -- itself migrated from Neovim to plain Vim a while ago.)
@@ -143,15 +143,13 @@ hs.urlevent.bind(COMMIT_URL, function()
     return
   end
 
-  -- Focus first, then paste. Vim-ime is concurrently quitting and the
-  -- iTerm2 profile closes the window on session end, so the hotkey
-  -- window fades out by itself; if we focus the target before that
-  -- fade completes the user mostly doesn't see any iTerm2 flash.
+  -- Focus first, then paste. Moving focus also auto-hides the resident
+  -- iTerm2 hotkey window, leaving Vim and skkeleton warm.
   target:focus()
 
   -- Small delay so macOS finishes settling the focus change before the
   -- synthetic Cmd+V; without it the keystroke can be delivered to the
-  -- still-vanishing hotkey window.
+  -- auto-hiding hotkey window.
   _G.imePasteTimer = hs.timer.doAfter(PASTE_DELAY, function()
     _G.imePasteTimer = nil
     if not ime.sameWindow(target, hs.window.focusedWindow()) then

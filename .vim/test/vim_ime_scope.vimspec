@@ -9,6 +9,10 @@ function! s:run(commands, ...) abort
   let l:opts = a:0 ? a:1 : {}
   let l:home = resolve(tempname())
   call mkdir(l:home . '/.vim/autoload', 'p')
+  call mkdir(l:home . '/.local/bin', 'p')
+  call writefile(['#!/bin/sh', 'printf "%s\n" "$@" > "$HOME/open-args"'],
+        \ l:home . '/.local/bin/open')
+  call setfperm(l:home . '/.local/bin/open', 'rwxr-xr-x')
   call writefile([
         \ 'function! skkeleton#handle(action, opts) abort',
         \ '  let g:hira_calls += 1',
@@ -116,4 +120,19 @@ function! s:suite.wsl_commit_hands_off_line_and_stays_open() abort
         \ 'call assert_equal(["first", "送る行", ""], getline(1, "$"))',
         \ 'call assert_equal(3, line("."))',
         \ ], {'env': 'WSL_DISTRO_NAME=test'})
+endfunction
+
+" On macOS the pad also stays resident: Hammerspoon is called and a fresh
+" blank line is already ready when the hotkey window auto-hides.
+function! s:suite.macos_commit_calls_hammerspoon_and_stays_open() abort
+  call s:run([
+        \ 'call mkdir($HOME . "/Documents", "p")',
+        \ 'edit ~/Documents/ime-scratch',
+        \ 'call setline(1, ["first", "送る行"])',
+        \ 'normal! G',
+        \ 'execute "normal \<CR>"',
+        \ 'call assert_equal(["-g", "hammerspoon://nvim-ime-commit"], readfile($HOME . "/open-args"))',
+        \ 'call assert_equal(["first", "送る行", ""], getline(1, "$"))',
+        \ 'call assert_equal(3, line("."))',
+        \ ], {'env': 'env -u WSL_DISTRO_NAME'})
 endfunction

@@ -381,13 +381,15 @@ function! s:commit() abort
     " bottom. Quitting here would force a cold start on the next open.
     call s:prepare_next_line()
     return
-  else
-    call system('open -g ' . shellescape(s:commit_url))
-    if v:shell_error
-      throw 'vim-ime: failed to hand off to Hammerspoon'
-    endif
   endif
-  qa
+  " Resident on macOS too: prepare the next line before Hammerspoon moves
+  " focus to the paste target. The iTerm2 hotkey window auto-hides then,
+  " while Vim and skkeleton stay warm for the next Cmd+J.
+  call s:prepare_next_line()
+  call system('open -g ' . shellescape(s:commit_url))
+  if v:shell_error
+    throw 'vim-ime: failed to hand off to Hammerspoon'
+  endif
 endfunction
 
 function! s:prepare_next_line() abort
@@ -421,8 +423,8 @@ augroup END
 " -----------------------------------------------------------------------------
 " Commit (normal/visual <CR>): yank current line / selection without trailing
 " newline, hand off to Hammerspoon (macOS) or the AutoHotkey script (WSL).
-" On macOS it then quits so the next Cmd+J starts fresh; on WSL it stays
-" resident so the next Win+J / Muhenkan+J reopens instantly.
+" The pad stays resident on both platforms, so the next Cmd+J or
+" Win+J / Muhenkan+J reopens without waiting for skkeleton to start.
 "
 " Only enabled when editing the scratch file, otherwise <CR> behaves
 " normally (so it doesn't break git commit messages, etc.).
