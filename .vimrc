@@ -40,6 +40,14 @@ let s:commit_reg   = has('clipboard') ? '+' : '"'
 " side.
 let s:handoff_file = expand('~/.cache/vim-ime/commit')
 let s:is_wsl       = exists('$WSL_DISTRO_NAME')
+" On WSL the hand-off goes through a file, so the register is only an
+" internal buffer. A +clipboard build with no working provider makes
+" setreg('+') a silent no-op while getreg('+') returns stale data
+" persisted in viminfo, so always use the unnamed register here.
+" (On macOS the Hammerspoon hand-off still needs the '+' register.)
+if s:is_wsl
+  let s:commit_reg = '"'
+endif
 let s:skkeleton_ready = 0
 
 " iTerm2's hotkey window may launch Vim via `bash -c`, which bypasses .zshrc
