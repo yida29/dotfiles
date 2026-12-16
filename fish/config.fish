@@ -6,6 +6,9 @@ set -gx VOLTA_HOME "$HOME/.volta"
 
 # aqua (グローバルCLIツール管理) — 全ツールがこのグローバル設定を参照する
 set -gx AQUA_GLOBAL_CONFIG "$HOME/.config/aquaproj-aqua/aqua.yaml"
+set -gx AQUA_POLICY_CONFIG "$HOME/.config/aquaproj-aqua/aqua-policy.yaml"
+# aqua の版固定を Claude Code の自己更新で上書きしない。
+set -gx DISABLE_AUTOUPDATER 1
 
 # =============================================================================
 # PATH
@@ -21,6 +24,11 @@ set -gx PATH \
     $HOME/.local/share/aquaproj-aqua/bin
 
 fish_add_path /opt/homebrew/opt/postgresql@16/bin
+
+# Homebrew の更新後も、起動中の fish が古い Cellar パスを参照しないようにする。
+if test -x /opt/homebrew/bin/direnv
+    /opt/homebrew/bin/direnv hook fish | source
+end
 
 # =============================================================================
 # API Keys (loaded from dotfiles)
@@ -47,10 +55,10 @@ starship init fish | source
 # =============================================================================
 
 function claude
-    # 探索順は従来どおり (IDE 等の同名ラッパーを踏まないよう実体を直接叩く)
+    # aqua の版を使う。残るパスは aqua が無いホストと、IDE の同名ラッパーを避ける予備。
     set -l bin
-    for c in $HOME/.local/bin/claude \
-             $HOME/.local/share/aquaproj-aqua/bin/claude \
+    for c in $HOME/.local/share/aquaproj-aqua/bin/claude \
+             $HOME/.local/bin/claude \
              /Users/yida/.volta/tools/image/node/24.9.0/bin/claude \
              /opt/homebrew/bin/claude
         if test -x $c

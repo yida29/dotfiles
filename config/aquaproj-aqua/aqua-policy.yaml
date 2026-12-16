@@ -1,0 +1,13 @@
+# aqua は v2 以降、標準レジストリ以外を既定で拒否する。
+# grok は標準レジストリに現行版が無いため local registry を許可する。
+# https://aquaproj.github.io/docs/reference/security/policy-as-code/
+registries:
+  - type: standard
+    ref: semver(">= 3.0.0")
+  - name: local
+    type: local
+    path: grok-registry.yaml
+packages:
+  - registry: standard
+  - name: x.ai/cli/grok
+    registry: local

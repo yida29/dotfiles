@@ -34,10 +34,14 @@ function ge() {
   fi
 }
 
-# aqua (グローバルCLIツール管理) — codex等をバージョン固定で一元管理。
+# aqua (グローバルCLIツール管理) — grok / claude / codex 等をバージョン固定で一元管理。
 # 既存のnodenv/volta等を尊重するため低優先度(末尾)に置く=他に無いものだけ補う。
+# したがって ~/.grok/bin や ~/.local/bin や Homebrew に同名があると、そちらが勝つ。
 export AQUA_GLOBAL_CONFIG="$HOME/.config/aquaproj-aqua/aqua.yaml"
+export AQUA_POLICY_CONFIG="$HOME/.config/aquaproj-aqua/aqua-policy.yaml"
 export PATH="$PATH:$HOME/.local/share/aquaproj-aqua/bin"
+# aqua の版固定を Claude Code の自己更新で上書きしない。
+export DISABLE_AUTOUPDATER=1
 
 # ghq + fzf + tmux
 function repo() {
@@ -77,7 +81,10 @@ export PATH="$PATH:/Users/yida/.lmstudio/bin"
 export PATH="$HOME/.local/bin:$PATH"
 
 # >>> grok installer >>>
-export PATH="$HOME/.grok/bin:$PATH"
+# 本体は aqua の x.ai/cli/grok。このディレクトリを PATH の先頭に戻すと aqua より優先される。
 fpath=(~/.grok/completions/zsh $fpath)
 autoload -Uz compinit && compinit -C
 # <<< grok installer <<<
+
+# brew PATH for non-login interactive shells (sshs repo picker)
+[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"

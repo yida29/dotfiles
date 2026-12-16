@@ -271,8 +271,13 @@ if ! command -v aqua >/dev/null && [[ ! -x "$HOME/.local/share/aquaproj-aqua/bin
 fi
 mkdir -p ~/.config/aquaproj-aqua
 ln -sf "$DOTFILES_DIR/config/aquaproj-aqua/aqua.yaml" ~/.config/aquaproj-aqua/aqua.yaml
+# aqua.yaml は symlink なので、local registry と policy は symlink の隣にも置く。
+# aqua は設定ファイルのパスを解決せず、そのディレクトリから相対パスを読む。
+ln -sf "$DOTFILES_DIR/config/aquaproj-aqua/grok-registry.yaml" ~/.config/aquaproj-aqua/grok-registry.yaml
+ln -sf "$DOTFILES_DIR/config/aquaproj-aqua/aqua-policy.yaml" ~/.config/aquaproj-aqua/aqua-policy.yaml
 AQUA_GLOBAL_CONFIG="$HOME/.config/aquaproj-aqua/aqua.yaml" \
-  "$HOME/.local/share/aquaproj-aqua/bin/aqua" install -l 2>/dev/null || true
+AQUA_POLICY_CONFIG="$HOME/.config/aquaproj-aqua/aqua-policy.yaml" \
+  "$HOME/.local/share/aquaproj-aqua/bin/aqua" install -a -l 2>/dev/null || true
 
 # Per-host static doc server (companion to sshs). Lifecycle managed by
 # launchd on macOS, systemd --user on Linux. The service ExecStart's

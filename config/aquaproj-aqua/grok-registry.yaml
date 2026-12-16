@@ -1,0 +1,22 @@
+# 標準レジストリ (aqua-registry v4.573.1 時点) の x.ai/cli/grok は 0.2.2 しか
+# pkg.yaml に載っていない。配布URLの形は現行バイナリと同じなので、レシピをここに持つ。
+# 由来: https://github.com/aquaproj/aqua-registry/blob/v4.573.1/pkgs/x.ai/cli/grok/registry.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/aquaproj/aqua/main/json-schema/registry.json
+packages:
+  - type: http
+    name: x.ai/cli/grok
+    link: https://x.ai/cli
+    description: Grok Build TUI
+    format: raw
+    version_constraint: "true"
+    # WSLには入れない（2026-12-15）
+    supported_envs:
+      - darwin
+    url: https://storage.googleapis.com/grok-build-public-artifacts/cli/grok-{{.Version}}-{{.OS}}-{{.Arch}}
+    files:
+      - name: grok
+      - name: agent
+    replacements:
+      darwin: macos
+      amd64: x86_64
+      arm64: aarch64
