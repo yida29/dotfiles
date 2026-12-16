@@ -14,6 +14,8 @@ return {
     "folke/snacks.nvim",
     opts = {
       explorer = { enabled = false },
+      -- カーソル移動のたびに、カーソル下の単語の参照（LSP）を調べて色を付けるのを止める（gg などを軽くするため）
+      words = { enabled = false },
       picker = {
         sources = {
           explorer = { enabled = false },
